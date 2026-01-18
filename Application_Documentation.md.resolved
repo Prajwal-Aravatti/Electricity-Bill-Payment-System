@@ -1,0 +1,728 @@
+# Electricity Bill Payment System - Complete Documentation
+
+## Table of Contents
+1. [Project Overview](#project-overview)
+2. [Project Structure](#project-structure)
+3. [File Descriptions](#file-descriptions)
+4. [How the Website Works](#how-the-website-works)
+5. [Database Schema](#database-schema)
+6. [API Endpoints](#api-endpoints)
+7. [Authentication & Authorization](#authentication--authorization)
+8. [Technologies Used](#technologies-used)
+
+---
+
+## Project Overview
+
+**Application Name:** Electricity Bill Payment System  
+**Type:** Full-stack Web Application  
+**Purpose:** Manage prepaid electricity bill payments with user authentication and admin approval system  
+
+### Key Features
+- User registration and login with JWT authentication
+- Role-based access (User and Admin dashboards)
+- Prepaid electricity plan selection (4 plans available)
+- Bill payment processing with real-time calculation
+- Admin approval system for payments
+- Payment history tracking
+- Modern, responsive UI with electricity-themed design
+
+---
+
+## Project Structure
+
+```
+StructuredEnquiry/
+├── backend/                          # Server-side application
+│   ├── config/
+│   │   └── db.js                    # MongoDB connection
+│   ├── middleware/
+│   │   └── authMiddleware.js        # JWT authentication middleware
+│   ├── models/
+│   │   ├── BillPayment.js          # Bill payment schema
+│   │   └── User.js                  # User schema
+│   ├── routes/
+│   │   ├── authRoutes.js           # Authentication endpoints
+│   │   └── billRoutes.js           # Bill payment endpoints
+│   ├── server.js                    # Express server entry point
+│   └── package.json                 # Backend dependencies
+├── frontend/                         # Client-side application
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── BillSummary.jsx     # Payment summary component
+│   │   │   ├── ElectricityPlans.jsx # Plans display component
+│   │   │   ├── Navbar.jsx          # Navigation bar
+│   │   │   ├── Navbar.css          # Navbar styles
+│   │   │   └── ProtectedRoute.jsx  # Route guard component
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx     # Authentication context
+│   │   ├── pages/
+│   │   │   ├── AdminDashboard.jsx  # Admin panel
+│   │   │   ├── UserDashboard.jsx   # User panel
+│   │   │   ├── LoginPage.jsx       # Login page
+│   │   │   ├── SignupPage.jsx      # Registration page
+│   │   │   ├── Auth.css            # Auth pages styles
+│   │   │   └── Dashboard.css       # Dashboard styles
+│   │   ├── App.jsx                 # Main app component
+│   │   ├── App.css                 # Global styles
+│   │   ├── index.css               # Root styles
+│   │   └── main.jsx                # React entry point
+│   ├── index.html                   # HTML template
+│   ├── vite.config.js              # Vite configuration
+│   └── package.json                # Frontend dependencies
+├── .env                             # Environment variables
+└── README.md                        # Project documentation
+```
+
+---
+
+## File Descriptions
+
+### Backend Files
+
+| File Path | Purpose | Key Features |
+|-----------|---------|--------------|
+| **backend/server.js** | Main server entry point | Configures Express app, connects to MongoDB, sets up middleware (CORS, JSON parsing), defines routes, starts server on port 3000 |
+| **backend/config/db.js** | Database connection utility | Establishes connection to MongoDB using Mongoose, handles connection errors |
+| **backend/models/User.js** | User data model | Schema: fullName, email, password (hashed), role (user/admin). Includes password hashing middleware and password comparison methods |
+| **backend/models/BillPayment.js** | Bill payment data model | Schema: userId, consumerId, planName, unitsUsed, amountPaid, remainingUnits, paymentStatus, approvalStatus, transactionDate. Has indexes for performance |
+| **backend/routes/authRoutes.js** | Authentication API routes | POST /signup (register), POST /login (authenticate), GET /me (current user), GET /users (admin: all users) |
+| **backend/routes/billRoutes.js** | Bill payment API routes | POST /paybill (process payment), GET /payments (user history), GET /payments/all (admin: all payments), GET /payments/pending (admin: pending approvals), PUT /payments/:id/approve (admin: approve), PUT /payments/:id/reject (admin: reject) |
+| **backend/middleware/authMiddleware.js** | Authentication guards | Protects routes, verifies JWT tokens, checks user roles |
+| **backend/package.json** | Backend dependencies | Lists: express, mongoose, bcryptjs, jsonwebtoken, cors, dotenv, nodemon (dev) |
+
+### Frontend Files
+
+| File Path | Purpose | Key Features |
+|-----------|---------|--------------|
+| **frontend/src/main.jsx** | React application entry | Renders root App component into DOM |
+| **frontend/src/App.jsx** | Main app component & routing | Uses React Router for navigation, defines routes (/login, /signup, /dashboard, /admin), implements role-based redirects |
+| **frontend/src/context/AuthContext.jsx** | Global authentication state | Provides user state, login/logout functions, token management, auto-login from localStorage |
+| **frontend/src/components/ProtectedRoute.jsx** | Route guard component | Protects routes based on authentication and user role, redirects unauthorized users |
+| **frontend/src/components/Navbar.jsx** | Navigation bar | Displays user info, logout button, responsive design |
+| **frontend/src/components/ElectricityPlans.jsx** | Plans display component | Shows 4 electricity plans with pricing, allows selection |
+| **frontend/src/components/BillSummary.jsx** | Payment result component | Displays payment details, transaction ID, success/failure status |
+| **frontend/src/pages/LoginPage.jsx** | Login page | Form for email/password login, calls /api/auth/login |
+| **frontend/src/pages/SignupPage.jsx** | Registration page | Form for creating new account, calls /api/auth/signup |
+| **frontend/src/pages/UserDashboard.jsx** | User dashboard | Shows user info, electricity plans, payment form, payment history |
+| **frontend/src/pages/AdminDashboard.jsx** | Admin dashboard | Shows all users, pending payments for approval, all payment history, approve/reject controls |
+| **frontend/src/App.css** | Main application styles | Electricity-themed design with animations, glowing effects, gradients |
+| **frontend/src/index.css** | Global CSS reset | Base styles, CSS variables for colors |
+| **frontend/index.html** | HTML template | Root HTML file, links to React app |
+| **frontend/vite.config.js** | Vite build configuration | Configures React plugin, dev server settings |
+| **frontend/package.json** | Frontend dependencies | Lists: react, react-dom, react-router-dom, vite, eslint |
+
+### Configuration Files
+
+| File Path | Purpose | Content |
+|-----------|---------|---------|
+| **.env** | Environment variables | MONGODB_URI (database connection), PORT (server port: 3000), JWT_SECRET (token secret) |
+| **README.md** | Project documentation | Installation guide, features, API docs, testing instructions |
+
+---
+
+## How the Website Works
+
+### 1. Application Architecture
+
+The application follows a **Client-Server Architecture** with clear separation:
+
+- **Frontend (React + Vite)**: Runs on `http://localhost:5173`
+- **Backend (Express + Node.js)**: Runs on `http://localhost:3000`
+- **Database (MongoDB)**: Cloud-hosted on MongoDB Atlas
+
+### 2. User Flow Diagrams
+
+#### A. Initial Access & Authentication Flow
+
+```
+User visits website (/)
+         ↓
+Not authenticated? → Redirect to /login
+         ↓
+Login Page displays
+         ↓
+User enters email & password
+         ↓
+Frontend sends POST /api/auth/login
+         ↓
+Backend validates credentials
+         ↓
+Valid? → Generate JWT token → Send to frontend
+         ↓
+Frontend stores token in localStorage
+         ↓
+Frontend redirects based on role:
+  - User role → /dashboard
+  - Admin role → /admin
+```
+
+#### B. User Registration Flow
+
+```
+User clicks "Sign Up"
+         ↓
+Signup Page displays
+         ↓
+User enters: fullName, email, password
+         ↓
+Frontend sends POST /api/auth/signup
+         ↓
+Backend checks if email exists
+         ↓
+New email? → Hash password → Save to DB → Generate JWT
+         ↓
+Return token & user data to frontend
+         ↓
+Auto-login user → Redirect to dashboard
+```
+
+#### C. Bill Payment Flow (User)
+
+```
+User Dashboard loads
+         ↓
+Fetches electricity plans (displayed from frontend data)
+         ↓
+User enters:
+  - Consumer ID (e.g., "CONS12345")
+  - Units Used (e.g., 150 kWh)
+         ↓
+User selects a plan (Basic/Standard/Premium/Ultra)
+         ↓
+User clicks "Pay Bill"
+         ↓
+Frontend sends POST /api/paybill with JWT token
+  Body: { consumerId, planName, unitsUsed }
+         ↓
+Backend validates input
+         ↓
+Backend finds selected plan from predefined array
+         ↓
+Backend calculates:
+  - totalAmount = unitsUsed × pricePerUnit
+  - remainingUnits = unitsIncluded - unitsUsed
+         ↓
+Backend determines status:
+  - Success: unitsUsed ≤ unitsIncluded
+  - Failure: unitsUsed > unitsIncluded
+         ↓
+Backend saves payment to MongoDB:
+  - Collection: prajwal_structure_billpayments
+  - approvalStatus: "pending" (default)
+         ↓
+Backend returns response:
+  {
+    paymentStatus: "success/failure",
+    remainingUnits: number,
+    totalAmount: number,
+    message: string,
+    transactionId: string,
+    transactionDate: Date
+  }
+         ↓
+Frontend displays BillSummary component with results
+```
+
+#### D. Admin Approval Flow
+
+```
+Admin logs in → /admin
+         ↓
+AdminDashboard loads
+         ↓
+Fetches GET /api/payments/pending (with JWT)
+         ↓
+Backend returns payments where approvalStatus = "pending"
+         ↓
+Admin sees pending payments table
+         ↓
+Admin clicks "Approve" or "Reject"
+         ↓
+Frontend sends:
+  - PUT /api/payments/:id/approve OR
+  - PUT /api/payments/:id/reject
+         ↓
+Backend updates approvalStatus in database
+         ↓
+Backend returns updated payment
+         ↓
+Frontend refreshes pending payments list
+```
+
+### 3. Component Interaction Flow
+
+```
+App.jsx (Root)
+    │
+    ├─ AuthProvider (wraps entire app)
+    │   └─ Manages: user state, token, login/logout
+    │
+    ├─ BrowserRouter (handles routing)
+        │
+        ├─ /login → LoginPage.jsx
+        ├─ /signup → SignupPage.jsx
+        │
+        ├─ /dashboard (Protected)
+        │   └─ ProtectedRoute (requiredRole="user")
+        │       └─ UserDashboard.jsx
+        │           ├─ Navbar.jsx
+        │           ├─ ElectricityPlans.jsx
+        │           └─ BillSummary.jsx (conditional)
+        │
+        └─ /admin (Protected)
+            └─ ProtectedRoute (requiredRole="admin")
+                └─ AdminDashboard.jsx
+                    └─ Navbar.jsx
+```
+
+### 4. Data Flow Examples
+
+#### Example 1: Login Request
+
+**Frontend (LoginPage.jsx)**
+```javascript
+const response = await fetch('http://localhost:3000/api/auth/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email, password })
+});
+```
+
+**Backend (authRoutes.js)**
+```javascript
+// Validate credentials
+const user = await User.findOne({ email }).select('+password');
+const isMatch = await user.matchPassword(password);
+// Generate JWT
+const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+// Return response
+res.json({ success: true, token, user: {...} });
+```
+
+**Frontend stores token & redirects**
+```javascript
+localStorage.setItem('token', token);
+navigate('/dashboard');
+```
+
+#### Example 2: Pay Bill Request
+
+**Frontend (UserDashboard.jsx)**
+```javascript
+const response = await fetch('http://localhost:3000/api/paybill', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`
+  },
+  body: JSON.stringify({
+    consumerId: "CONS123",
+    planName: "Standard Plan",
+    unitsUsed: 150
+  })
+});
+```
+
+**Backend (billRoutes.js)**
+```javascript
+// Extract JWT (optional for backward compatibility)
+const userId = decoded.id; // from JWT
+// Validate inputs
+// Find plan
+const selectedPlan = ELECTRICITY_PLANS.find(p => p.planName === planName);
+// Calculate
+const totalAmount = unitsUsed * selectedPlan.pricePerUnit; // 150 * 4.5 = 675
+const remainingUnits = selectedPlan.unitsIncluded - unitsUsed; // 250 - 150 = 100
+// Save to DB
+const billPayment = new BillPayment({
+  userId, consumerId, planName, unitsUsed, amountPaid: totalAmount,
+  remainingUnits, paymentStatus: 'success', approvalStatus: 'pending'
+});
+await billPayment.save();
+// Return
+res.json({ paymentStatus: 'success', remainingUnits: 100, totalAmount: 675, ... });
+```
+
+### 5. Authentication Mechanism
+
+**JWT Token-Based Authentication:**
+
+1. **Token Generation**: When user logs in, server creates JWT containing user ID
+2. **Token Storage**: Frontend stores token in `localStorage`
+3. **Token Transmission**: Every protected API request includes token in header:
+   ```
+   Authorization: Bearer <token>
+   ```
+4. **Token Verification**: Backend middleware (`authMiddleware.js`) verifies token:
+   - Decodes token
+   - Finds user in database
+   - Attaches user to `req.user`
+5. **Token Expiration**: Tokens expire after 7 days
+
+**Role-Based Access Control:**
+- User role can access: `/dashboard`, `/api/payments`, `/api/paybill`
+- Admin role can access: `/admin`, `/api/payments/all`, `/api/payments/pending`, `/api/payments/:id/approve`, `/api/payments/:id/reject`
+
+### 6. Electricity Plans
+
+The system has 4 predefined plans stored in [backend/routes/billRoutes.js](file:///c:/Users/Hp/WT/StructeredEnquiry/backend/routes/billRoutes.js):
+
+| Plan Name | Price/Unit | Units Included | Validity | Monthly Cost (if all units used) |
+|-----------|------------|----------------|----------|-----------------------------------|
+| Basic Plan | ₹5 | 100 kWh | 30 days | ₹500 |
+| Standard Plan | ₹4.5 | 250 kWh | 30 days | ₹1,125 |
+| Premium Plan | ₹4 | 500 kWh | 30 days | ₹2,000 |
+| Ultra Plan | ₹3.5 | 1000 kWh | 60 days | ₹3,500 |
+
+**Payment Logic:**
+- If user uses ≤ included units → Payment SUCCESS
+- If user uses > included units → Payment FAILURE (insufficient units)
+
+---
+
+## Database Schema
+
+### Collections in MongoDB
+
+#### Collection 1: `prajwal_structure_users`
+
+Stores user account information.
+
+| Field | Type | Required | Validation | Description |
+|-------|------|----------|------------|-------------|
+| `_id` | ObjectId | Auto | - | Unique user ID |
+| `fullName` | String | Yes | Min 2 chars | User's full name |
+| `email` | String | Yes | Valid email, unique, lowercase | Login email |
+| `password` | String | Yes | Min 6 chars, hashed | Bcrypt hashed password |
+| `role` | String | Yes | Enum: 'user', 'admin' | User role (default: 'user') |
+| `createdAt` | Date | Auto | - | Account creation timestamp |
+| `updatedAt` | Date | Auto | - | Last update timestamp |
+
+**Indexes:**
+- `email` (unique)
+
+**Security:**
+- Password is hashed using bcrypt (salt rounds: 10)
+- Password field excluded from queries by default (`select: false`)
+
+#### Collection 2: `prajwal_structure_billpayments`
+
+Stores electricity bill payment transactions.
+
+| Field | Type | Required | Validation | Description |
+|-------|------|----------|------------|-------------|
+| `_id` | ObjectId | Auto | - | Unique transaction ID |
+| `userId` | ObjectId | No | Ref to User | ID of logged-in user (optional for backward compatibility) |
+| `consumerId` | String | Yes | Not empty | Consumer/customer ID |
+| `planName` | String | Yes | - | Name of selected electricity plan |
+| `unitsUsed` | Number | Yes | Min 0 | Electricity units consumed (kWh) |
+| `amountPaid` | Number | Yes | Min 0 | Total amount paid (₹) |
+| `remainingUnits` | Number | Yes | - | Remaining prepaid units |
+| `paymentStatus` | String | Yes | Enum: 'success', 'failure' | Transaction status |
+| `approvalStatus` | String | Yes | Enum: 'pending', 'approved', 'rejected' | Admin approval status (default: 'pending') |
+| `transactionDate` | Date | Auto | - | Payment timestamp (default: now) |
+| `createdAt` | Date | Auto | - | Record creation timestamp |
+| `updatedAt` | Date | Auto | - | Last update timestamp |
+
+**Indexes:**
+- `transactionDate` (descending) - for date-based queries
+- `consumerId` (ascending) - for consumer lookup
+
+---
+
+## API Endpoints
+
+### Authentication Endpoints (`/api/auth`)
+
+| Method | Endpoint | Access | Description | Request Body | Response |
+|--------|----------|--------|-------------|--------------|----------|
+| POST | `/api/auth/signup` | Public | Register new user | `{ fullName, email, password, role? }` | `{ success, message, token, user }` |
+| POST | `/api/auth/login` | Public | Login user | `{ email, password }` | `{ success, message, token, user }` |
+| GET | `/api/auth/me` | Private | Get current user | - | `{ success, user }` |
+| GET | `/api/auth/users` | Admin | Get all users | - | `{ success, users[] }` |
+
+### Bill Payment Endpoints (`/api`)
+
+| Method | Endpoint | Access | Description | Request Body | Response |
+|--------|----------|--------|-------------|--------------|----------|
+| POST | `/api/paybill` | Public/Private | Process bill payment | `{ consumerId, planName, unitsUsed }` | `{ paymentStatus, remainingUnits, totalAmount, message, transactionId, transactionDate }` |
+| GET | `/api/payments` | Private (User) | Get user's payment history | - | `{ success, payments[] }` |
+| GET | `/api/payments/all` | Admin | Get all payments | - | `{ success, payments[] }` |
+| GET | `/api/payments/pending` | Admin | Get pending approvals | - | `{ success, payments[] }` |
+| PUT | `/api/payments/:id/approve` | Admin | Approve payment | - | `{ success, message, payment }` |
+| PUT | `/api/payments/:id/reject` | Admin | Reject payment | - | `{ success, message, payment }` |
+| GET | `/api/health` | Public | Server health check | - | `{ status, timestamp }` |
+
+### API Request Examples
+
+**1. User Registration**
+```http
+POST http://localhost:3000/api/auth/signup
+Content-Type: application/json
+
+{
+  "fullName": "John Doe",
+  "email": "john@example.com",
+  "password": "password123",
+  "role": "user"
+}
+```
+
+**2. User Login**
+```http
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+```
+
+**3. Pay Bill (Authenticated)**
+```http
+POST http://localhost:3000/api/paybill
+Content-Type: application/json
+Authorization: Bearer <JWT_TOKEN>
+
+{
+  "consumerId": "CONS12345",
+  "planName": "Standard Plan",
+  "unitsUsed": 150
+}
+```
+
+**4. Get Payment History (User)**
+```http
+GET http://localhost:3000/api/payments
+Authorization: Bearer <JWT_TOKEN>
+```
+
+**5. Approve Payment (Admin)**
+```http
+PUT http://localhost:3000/api/payments/60d5ec49f1b2c72b8c8e4a1b/approve
+Authorization: Bearer <ADMIN_JWT_TOKEN>
+```
+
+---
+
+## Authentication & Authorization
+
+### Authentication Flow
+
+1. **User Registration/Login** → Server generates JWT token
+2. **JWT Token Structure**:
+   ```json
+   {
+     "id": "user_mongodb_id",
+     "iat": 1234567890,
+     "exp": 1234567890
+   }
+   ```
+3. **Frontend Storage**: Token stored in `localStorage.getItem('token')`
+4. **Protected Requests**: Include `Authorization: Bearer <token>` header
+5. **Backend Verification**: `authMiddleware.js` verifies and decodes token
+
+### Authorization Levels
+
+| Route | Public | User | Admin |
+|-------|--------|------|-------|
+| `/login`, `/signup` | ✓ | ✓ | ✓ |
+| `/dashboard` | ✗ | ✓ | ✗ |
+| `/admin` | ✗ | ✗ | ✓ |
+| `POST /api/paybill` | ✓ (optional auth) | ✓ | ✓ |
+| `GET /api/payments` | ✗ | ✓ | ✗ |
+| `GET /api/payments/all` | ✗ | ✗ | ✓ |
+| `PUT /api/payments/:id/approve` | ✗ | ✗ | ✓ |
+
+### Middleware Protection
+
+**authMiddleware.js** provides:
+- `protect`: Verifies JWT token, attaches `req.user`
+- `authorize(role)`: Checks if user has required role
+
+---
+
+## Technologies Used
+
+### Frontend Stack
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| React | 19.2.0 | UI library for component-based architecture |
+| React Router DOM | 7.12.0 | Client-side routing and navigation |
+| Vite | 7.2.4 | Build tool and dev server (fast HMR) |
+| Vanilla CSS | - | Styling with custom animations |
+| Prop Types | 15.8.1 | Runtime type checking for props |
+| ESLint | 9.39.1 | Code linting and quality checks |
+
+### Backend Stack
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| Node.js | - | JavaScript runtime |
+| Express | 4.18.2 | Web framework for API routes |
+| Mongoose | 8.0.0 | MongoDB object modeling |
+| bcryptjs | 3.0.3 | Password hashing |
+| jsonwebtoken | 9.0.3 | JWT generation and verification |
+| cors | 2.8.5 | Cross-Origin Resource Sharing |
+| dotenv | 16.3.1 | Environment variable management |
+| Nodemon | 3.0.1 | Auto-restart dev server (dev dependency) |
+
+### Database
+
+| Technology | Purpose |
+|------------|---------|
+| MongoDB Atlas | Cloud-hosted NoSQL database |
+| Mongoose | ODM for MongoDB, schema definition, validation |
+
+### Development Tools
+
+| Tool | Purpose |
+|------|---------|
+| Git | Version control |
+| npm | Package manager |
+| VS Code | Code editor (recommended) |
+| MongoDB Compass | Database GUI viewer |
+| Postman/Thunder Client | API testing |
+
+---
+
+## Design Features
+
+### Color Palette
+
+| Color | Hex Code | Usage |
+|-------|----------|-------|
+| Dark Background | #0a0e27, #0f1419 | Page backgrounds |
+| Electric Blue | #00d9ff, #00ffff | Accents, borders |
+| Primary Blue | #3b82f6 | Buttons, highlights |
+| Success Green | #10b981 | Success messages |
+| Error Red | #ef4444 | Error messages, warnings |
+| White | #ffffff | Text, cards |
+| Orange-Red | #ff6b6b | Theme accent (light mode) |
+
+### Animations & Effects
+
+1. **Electric Pulse**: Icons pulse with glowing effect
+2. **Glowing Borders**: Plan cards have animated glowing borders
+3. **Energy Flow**: Button hover effects with energy flow
+4. **Smooth Transitions**: All interactions have smooth 0.3s transitions
+5. **Success Animation**: Checkmark animation on successful payment
+6. **Loading Spinners**: Circular spinners during API calls
+
+---
+
+## Installation & Setup
+
+### Prerequisites
+- Node.js v16+ installed
+- MongoDB Atlas account (or local MongoDB)
+- npm package manager
+
+### Backend Setup
+
+```bash
+# 1. Navigate to backend
+cd backend
+
+# 2. Install dependencies
+npm install
+
+# 3. Start server
+npm start
+# OR with auto-reload
+npm run dev
+
+# Server runs on http://localhost:3000
+```
+
+### Frontend Setup
+
+```bash
+# 1. Navigate to frontend
+cd frontend
+
+# 2. Install dependencies
+npm install
+
+# 3. Start dev server
+npm run dev
+
+# Frontend runs on http://localhost:5173
+```
+
+### Environment Variables (.env)
+
+Located in root directory:
+```
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/dbname
+PORT=3000
+JWT_SECRET=your_secret_key_here
+```
+
+---
+
+## Testing the Application
+
+### 1. Create Admin User
+- Register with role: "admin" (or manually set in database)
+- Login as admin → Access `/admin` dashboard
+
+### 2. Create Regular User
+- Register normally (default role: "user")
+- Login → Access `/dashboard`
+
+### 3. Test Payment Flow
+- Select electricity plan
+- Enter consumer ID (e.g., "CONS12345")
+- Enter units used (e.g., 150)
+- Click "Pay Bill"
+- View bill summary
+
+### 4. Test Admin Approval
+- Login as admin
+- View pending payments
+- Approve or reject payments
+- Check payment history updates
+
+---
+
+## Google Sheets Format
+
+The above documentation can be organized in Google Sheets as follows:
+
+### Sheet 1: Overview
+- Columns: Feature, Description, Status
+
+### Sheet 2: File Descriptions
+- Columns: File Path, Type, Purpose, Key Features, Dependencies
+
+### Sheet 3: API Endpoints
+- Columns: Method, Endpoint, Access Level, Request Body, Response, Description
+
+### Sheet 4: Database Schema
+- Columns: Collection, Field Name, Type, Required, Validation, Description
+
+### Sheet 5: User Flows
+- Columns: Step Number, Action, Frontend Process, Backend Process, Result
+
+### Sheet 6: Technologies
+- Columns: Category, Technology, Version, Purpose, Documentation Link
+
+---
+
+## Summary
+
+This Electricity Bill Payment System is a production-ready full-stack application with:
+- **2 user roles** (User, Admin)
+- **4 electricity plans** (Basic, Standard, Premium, Ultra)
+- **2 MongoDB collections** (users, billpayments)
+- **9 API endpoints** (3 auth, 6 billing)
+- **6 main pages** (Login, Signup, User Dashboard, Admin Dashboard)
+- **Professional UI** with electricity-themed animations
+- **Secure authentication** using JWT tokens
+- **Admin approval system** for payment verification
+
+The application demonstrates modern web development practices with React Hooks, protected routes, RESTful API design, MongoDB integration, and responsive design.
